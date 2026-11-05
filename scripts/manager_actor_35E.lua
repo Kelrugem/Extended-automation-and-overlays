@@ -1,140 +1,68 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
-function onInit()
-	initActorHealth();
+-- luacheck: globals GameSystem DataCommonKel SpellManagerKel TokenManagerKel
+-- luacheck: globals onActorGetHealthStatus setWoundOverlayByStatus
+-- luacheck: globals rest
+-- luacheck: globals onNoDexTagCheck
 
-	-- Add Extended AC Bonuses (https://github.com/FG-Unofficial-Developers-Guild/FG-PFRPG-ExtendedACBonusTypes)
-	DataCommon.actypes["naturalsize"] = "naturalsize";
-	DataCommon.actypes["armorenhancement"] = "armorenhancement";
-	DataCommon.actypes["shieldenhancement"] = "shieldenhancement";
-	DataCommon.actypes["naturalenhancement"] = "naturalenhancement";
+local _fnOrigGetHealthStatus;
+local _fnOrigRest;
 
-	-- Add Extended AC Bonuses (https://github.com/FG-Unofficial-Developers-Guild/FG-PFRPG-ExtendedACBonusTypes)
-	table.insert(DataCommon.bonustypes, "naturalsize");
-	table.insert(DataCommon.bonustypes, "armorenhancement");
-	table.insert(DataCommon.bonustypes, "shieldenhancement");
-	table.insert(DataCommon.bonustypes, "naturalenhancement");
+function initActorHealth()
+	_fnOrigGetHealthStatus = GameManager.getFunction("onActorGetHealthStatus");
+	GameManager.setFunction("onActorGetHealthStatus", onActorGetHealthStatus);
 end
+
 
 --
 --	HEALTH
--- 
+--
 
-function initActorHealth()
-	ActorHealthManager.registerStatusHealthColor(ActorHealthManager.STATUS_UNCONSCIOUS, ColorManager.getUIColor("health_dyingordead"));
-	ActorHealthManager.registerStatusHealthColor(ActorHealthManager.STATUS_DISABLED, ColorManager.getUIColor("health_simple_bloodied"));
-	ActorHealthManager.registerStatusHealthColor(ActorHealthManager.STATUS_STAGGERED, ColorManager.getUIColor("health_simple_bloodied"));
-
-	ActorHealthManager.getWoundPercent = getWoundPercent;
-end
-
--- NOTE: Always default to using CT node as primary to make sure 
---		that all bars and statuses are synchronized in combat tracker
---		(Cross-link network updates between PC and CT fields can occur in either order, 
---		depending on where the scripts or end user updates.)
--- NOTE 2: We can not use default effect checking in this function; 
+-- NOTE: We can not use default effect checking in this function;
 -- 		as it will cause endless loop with conditionals that check health
-
-function getWoundPercent(v)
-	local rActor = ActorManager.resolveActor(v);
-
-	local nHP = 0;
-	local nTemp = 0;
-	local nWounds = 0;
-	local nNonlethal = 0;
-
-	local nodeCT = ActorManager.getCTNode(rActor);
-	if nodeCT then
-		nHP = math.max(DB.getValue(nodeCT, "hp", 0), 0);
-		nTemp = math.max(DB.getValue(nodeCT, "hptemp", 0), 0);
-		nWounds = math.max(DB.getValue(nodeCT, "wounds", 0), 0);
-		nNonlethal = math.max(DB.getValue(nodeCT, "nonlethal", 0), 0);
-	elseif ActorManager.isPC(rActor) then
-		local nodePC = ActorManager.getCreatureNode(rActor);
-		if nodePC then
-			nHP = math.max(DB.getValue(nodePC, "hp.total", 0), 0);
-			nTemp = math.max(DB.getValue(nodePC, "hp.temporary", 0), 0);
-			nWounds = math.max(DB.getValue(nodePC, "hp.wounds", 0), 0);
-			nNonlethal = math.max(DB.getValue(nodePC, "hp.nonlethal", 0), 0);
-		end
-	end
-	
-	local nPercentLethal = 0;
-	local nPercentNonlethal = 0;
-	if nHP > 0 then
-		nPercentLethal = nWounds / nHP;
-		nPercentNonlethal = (nWounds + nNonlethal) / (nHP + nTemp);
-	end
-	
-	-- KEL Adding overlays
-	local sStatus;
-	local bDiesAtZero = false;
-	if ActorCommonManager.isCreatureTypeDnD(rActor, "construct,undead,swarm") then
-		bDiesAtZero = true;
-	end
-	if bDiesAtZero and nPercentLethal >= 1 then
-		sStatus = ActorHealthManager.STATUS_DEAD;
-		TokenManager3.setDeathOverlay(nodeCT, 1);
-	elseif nPercentLethal > 1 then
-		local nDying = GameSystem.getDeathThreshold(rActor);
-		
-		if (nWounds - nHP) < nDying then
-			sStatus = ActorHealthManager.STATUS_DYING;
-			-- KEL adding a boolean to treat NOTE 2
-			if EffectManager35E.hasEffectCondition(rActor, "Stable", "", true) then
-				TokenManager3.setDeathOverlay(nodeCT, 3);
-			else
-				TokenManager3.setDeathOverlay(nodeCT, 2);
-			end
-		else
-			sStatus = ActorHealthManager.STATUS_DEAD;
-			TokenManager3.setDeathOverlay(nodeCT, 1);
-		end
-	elseif nPercentNonlethal > 1 then
-		sStatus = ActorHealthManager.STATUS_UNCONSCIOUS;
-		TokenManager3.setDeathOverlay(nodeCT, 9);
-	elseif nPercentLethal == 1 then
-		sStatus = ActorHealthManager.STATUS_DISABLED;
-		TokenManager3.setDeathOverlay(nodeCT, 8);
-	elseif nPercentNonlethal == 1 then
-		sStatus = ActorHealthManager.STATUS_STAGGERED;
-		TokenManager3.setDeathOverlay(nodeCT, 10);
-	-- KEL we keep the following structure instead of replacing with ActorHealthManager.getDefaultStatusFromWoundPercent (see this function as reference); maybe replace the value of the deathNode with the status string, then this code could be more elegant. Our approach however is a biiiiit better since it has one less if-clause (and a number for deathNode may be better in sense of bytes)
-	elseif nPercentNonlethal > 0 then
-		local bDetailedStatus = OptionsManager.isOption("WNDC", "detailed");
-	
-		if bDetailedStatus then
-			if nPercentNonlethal >= .75 then
-				sStatus = ActorHealthManager.STATUS_CRITICAL;
-				TokenManager3.setDeathOverlay(nodeCT, 4);
-			elseif nPercentNonlethal >= .5 then
-				sStatus = ActorHealthManager.STATUS_HEAVY;
-				TokenManager3.setDeathOverlay(nodeCT, 5);
-			elseif nPercentNonlethal >= .25 then
-				sStatus = ActorHealthManager.STATUS_MODERATE;
-				TokenManager3.setDeathOverlay(nodeCT, 6);
-			else
-				sStatus = ActorHealthManager.STATUS_LIGHT;
-				TokenManager3.setDeathOverlay(nodeCT, 7);
-			end
-		else
-			if nPercentNonlethal >= .5 then
-				sStatus = ActorHealthManager.STATUS_SIMPLE_HEAVY;
-				TokenManager3.setDeathOverlay(nodeCT, 5);
-			else
-				sStatus = ActorHealthManager.STATUS_SIMPLE_WOUNDED;
-				TokenManager3.setDeathOverlay(nodeCT, 7);
-			end
-		end
-	else
-		sStatus = ActorHealthManager.STATUS_HEALTHY;
-		TokenManager3.setDeathOverlay(nodeCT, 0);
-	end
-	
+function onActorGetHealthStatus(rActor)
+	local nPercentNonlethal, sStatus, nPercentLethal = _fnOrigGetHealthStatus(rActor);
+	setWoundOverlayByStatus(rActor, sStatus);
 	return nPercentNonlethal, sStatus, nPercentLethal;
+end
+function setWoundOverlayByStatus(rActor, sStatus)
+	local nodeCT = ActorManager.getCTNode(rActor);
+	if not nodeCT then
+		return;
+	end
+
+	if sStatus == ActorHealthManager.STATUS_DEAD then
+		TokenManagerKel.setWoundOverlay(nodeCT, 1);
+	elseif sStatus == ActorHealthManager.STATUS_DYING then
+		if EffectManager.hasText(rActor, "Stable", { bSkipConditionals = true, }) then
+			TokenManagerKel.setWoundOverlay(nodeCT, 3);
+		else
+			TokenManagerKel.setWoundOverlay(nodeCT, 2);
+		end
+	elseif sStatus == ActorHealthManager.STATUS_UNCONSCIOUS then
+		TokenManagerKel.setWoundOverlay(nodeCT, 9);
+	elseif sStatus == ActorHealthManager.STATUS_DISABLED then
+		TokenManagerKel.setWoundOverlay(nodeCT, 8);
+	elseif sStatus == ActorHealthManager.STATUS_STAGGERED then
+		TokenManagerKel.setWoundOverlay(nodeCT, 10);
+	elseif sStatus == ActorHealthManager.STATUS_CRITICAL then
+		TokenManagerKel.setWoundOverlay(nodeCT, 4);
+	elseif sStatus == ActorHealthManager.STATUS_HEAVY then
+		TokenManagerKel.setWoundOverlay(nodeCT, 5);
+	elseif sStatus == ActorHealthManager.STATUS_MODERATE then
+		TokenManagerKel.setWoundOverlay(nodeCT, 6);
+	elseif sStatus == ActorHealthManager.STATUS_LIGHT then
+		TokenManagerKel.setWoundOverlay(nodeCT, 7);
+	elseif sStatus == ActorHealthManager.STATUS_SIMPLE_HEAVY then
+		TokenManagerKel.setWoundOverlay(nodeCT, 5);
+	elseif sStatus == ActorHealthManager.STATUS_SIMPLE_WOUNDED then
+		TokenManagerKel.setWoundOverlay(nodeCT, 7);
+	else
+		TokenManagerKel.setWoundOverlay(nodeCT, 0);
+	end
 end
 
 function getPCSheetWoundColor(nodePC)
