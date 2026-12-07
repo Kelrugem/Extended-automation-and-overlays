@@ -14,6 +14,11 @@ local _fnOrigRest;
 function onInit()
 	_fnOrigGetHealthStatus = GameManager.getFunction("onActorGetHealthStatus");
 	GameManager.setFunction("onActorGetHealthStatus", onActorGetHealthStatus);
+	
+	_fnOrigRest = GameManager.getFunction("onActorRest");
+	GameManager.setFunction("onActorRest", rest);
+
+	EffectManager.setConditionalCheck("NODEX", onNoDexTagCheck);
 end
 
 
@@ -65,3 +70,37 @@ function setWoundOverlayByStatus(rActor, sStatus)
 	end
 end
 
+--
+--	REST
+--
+
+function rest(rActor, sRestType)
+	if not _fnOrigRest(rActor, sRestType) then
+		return false;
+	end
+
+	if sRestType == "short" then
+		SpellManagerKel.resetShortSpells(rActor);
+	end
+	return true;
+end
+
+--
+--	MISC
+--
+
+function onNoDexTagCheck(rActor, _, tCheckData, tEffectData)
+	for _,s in ipairs(DataCommonKel.tnodex) do
+		local tData = {
+			rTarget = tCheckData and tCheckData.rCondTarget,
+			tEffectsIgnore = UtilityManager.copyDeep(tCheckData.tEffectsIgnore) or {};
+			bIgnoreExpire = true,
+			tParent = tCheckData,
+		};
+		table.insert(tData.tEffectsIgnore, tEffectData.node);
+		if EffectManager.hasText(rActor, s, tData) then
+			return true;
+		end
+	end
+	return false;
+end
