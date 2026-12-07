@@ -47,7 +47,7 @@
     <script name="ActionDamage" file="scripts/manager_action_damage.lua" />
     <script name="ActionHealKel" file="scripts/manager_action_heal_kel.lua" />
     <script name="SpellManagerKel" file="scripts/manager_spell_kel.lua" />
-    <script name="ActionSave" file="scripts/manager_action_save.lua" />
+    <script name="ActionSaveKel" file="scripts/manager_action_save_kel.lua" />
     <script name="ActionSpell" file="scripts/manager_action_spell.lua" />
     <script name="ToolbarManagerKel" file="scripts/manager_toolbar_kel.lua" />
   </base>
