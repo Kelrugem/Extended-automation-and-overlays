@@ -41,7 +41,7 @@
     <script name="OptionsInit" file="scripts/data_options_init.lua" />
     <script name="DataCommon2" file="scripts/data_common2.lua" />
     <script name="GameSystemKel" file="scripts/manager_gamesystem_kel.lua" />
-    <script name="ActorManager35E" file="scripts/manager_actor_35E.lua" />
+    <script name="ActorManagerKel" file="scripts/manager_actor_kel.lua" />
     <script name="TokenManagerKel" file="scripts/manager_token_kel.lua" />
     <script name="ActionAttack" file="scripts/manager_action_attack.lua" />
     <script name="ActionDamage" file="scripts/manager_action_damage.lua" />
