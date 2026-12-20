@@ -38,7 +38,7 @@
     <script name="ActionsManagerKel" file="scripts/manager_actions_kel.lua" />
 	<!-- The following script also contains stuff from Combat2 and action_init -->
     <script name="CombatManagerKel" file="scripts/manager_combat_kel.lua" />
-    <script name="OptionsInit" file="scripts/data_options_init.lua" />
+	<script name="OptionsKel" file="scripts/data_options_kel.lua" />
     <script name="DataCommon2" file="scripts/data_common2.lua" />
     <script name="GameSystemKel" file="scripts/manager_gamesystem_kel.lua" />
     <script name="ActorManagerKel" file="scripts/manager_actor_kel.lua" />
@@ -48,7 +48,7 @@
     <script name="ActionHealKel" file="scripts/manager_action_heal_kel.lua" />
     <script name="SpellManagerKel" file="scripts/manager_spell_kel.lua" />
     <script name="ActionSaveKel" file="scripts/manager_action_save_kel.lua" />
-    <script name="ActionSpell" file="scripts/manager_action_spell.lua" />
+    <script name="ActionSpellKel" file="scripts/manager_action_spell_kel.lua" />
     <script name="ToolbarManagerKel" file="scripts/manager_toolbar_kel.lua" />
   </base>
 </root>
