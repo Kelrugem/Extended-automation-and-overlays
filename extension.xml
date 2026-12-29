@@ -43,7 +43,7 @@
     <script name="GameSystemKel" file="scripts/manager_gamesystem_kel.lua" />
     <script name="ActorManagerKel" file="scripts/manager_actor_kel.lua" />
     <script name="TokenManagerKel" file="scripts/manager_token_kel.lua" />
-    <script name="ActionAttack" file="scripts/manager_action_attack.lua" />
+    <script name="ActionAttackKel" file="scripts/manager_action_attack_kel.lua" />
     <script name="ActionDamage" file="scripts/manager_action_damage.lua" />
     <script name="ActionHealKel" file="scripts/manager_action_heal_kel.lua" />
     <script name="SpellManagerKel" file="scripts/manager_spell_kel.lua" />
